@@ -80,7 +80,7 @@ function advance(n=1){for(let i=0;i<n;i++){state.period++;if(state.period>=4){st
 function addItem(name,n=1){state.items[name]=(state.items[name]||0)+n}
 function spendTime(n=1){advance(n);document.getElementById("clock").textContent=`${state.day} · ${periods[state.period]}`}
 function setPlace(p){state.place=p;render();save()}
-function renderLog(){document.getElementById("log").innerHTML=state.log.map(x=>`<p>${escapeHtml(x)}</p>`).join("")}
+function renderLog(){document.getElementById("log").innerHTML=state.log.slice(0,1).map(x=>`<p>${escapeHtml(x)}</p>`).join("")}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function trade(item,price){if(state.coins<price){note(`You cannot afford ${item}. It costs ${price} cp, and you have ${state.coins} cp.`);return}state.coins-=price;addItem(item,1);note(`You buy ${item} for ${price} cp.`);render();save()}
 function sellItem(item,price){const owned=state.items[item]||0;if(owned<1){note(`You have no ${item.toLowerCase()} to sell.`);return}const answer=prompt(`You have ${owned} ${item.toLowerCase()}. How many would you like to sell? Mara pays ${price} cp each.`);if(answer===null)return;const qty=Number(answer);if(!Number.isInteger(qty)||qty<1||qty>owned){note(`Enter a whole number from 1 to ${owned}. Nothing was sold.`);return}if(!confirm(`Sell ${qty} ${item.toLowerCase()} for ${qty*price} cp?`))return;state.items[item]-=qty;if(state.items[item]===0)delete state.items[item];state.coins+=qty*price;note(`You sell ${qty} ${item.toLowerCase()} for ${qty*price} cp.`);render();save()}
