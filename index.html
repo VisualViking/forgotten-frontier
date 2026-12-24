@@ -30,6 +30,7 @@ ul{margin:6px 0;padding-left:20px}li{margin:3px 0}.muted{color:var(--muted)}.gol
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
 .skill{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff15;padding:5px 0}
 .hidden{display:none!important}
+.recipe{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:12px;margin:9px 0}.recipe p{margin:5px 0;color:var(--muted);font-size:.9rem}.recipe .materials{color:var(--text)}.recipe button{width:100%;margin-top:8px}
 .sell-panel{margin-top:10px;padding:12px;background:var(--panel2);border:1px solid var(--line);border-radius:9px}.sell-panel input[type=range]{padding:0;margin:10px 0;accent-color:var(--gold)}.sell-summary{display:flex;justify-content:space-between;gap:10px;margin:5px 0 10px}.sell-summary strong{color:var(--gold)}
 nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
 nav button{flex:1;min-width:95px;padding:8px 5px;font-size:.9rem}
@@ -38,7 +39,7 @@ footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
 </style>
 </head>
 <body>
-<header><h1>THE FORGOTTEN FRONTIER</h1><p>A small beginning in a much larger world · Version 0.6</p></header>
+<header><h1>THE FORGOTTEN FRONTIER</h1><p>A small beginning in a much larger world · Version 0.7</p></header>
 <main>
 <section class="panel wide" id="creation">
 <h2>Begin Your Journey</h2>
@@ -49,7 +50,7 @@ footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
 <button id="startBtn">Create Character</button>
 </section>
 <section class="panel hidden" id="game">
-<nav><button data-tab="world">World</button><button data-tab="character">Character</button><button data-tab="inventory">Inventory</button><button data-tab="save">Save</button></nav>
+<nav><button data-tab="world">World</button><button data-tab="character">Character</button><button data-tab="inventory">Inventory</button><button data-tab="crafting">Crafting</button><button data-tab="save">Save</button></nav>
 <div id="worldTab">
 <div class="scene"><h2 id="placeName">Ashford Village</h2><p id="sceneText">Smoke curls from stone chimneys. A blacksmith's hammer rings near the square, while carts creak along the muddy road.</p></div>
 <div class="stats" style="margin:10px 0"><div class="stat time-stat"><small>Day / Time</small><strong id="clock">1 · Morning</strong></div><div class="stat"><small>Health</small><strong id="health">100 / 100</strong></div><div class="stat"><small>Coins</small><strong id="coins">10 cp</strong></div></div>
@@ -57,11 +58,12 @@ footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
 </div>
 <div id="characterTab" class="hidden"><h2>Character</h2><p id="charSummary"></p><h3>Skills</h3><div id="skills"></div></div>
 <div id="inventoryTab" class="hidden"><h2>Inventory</h2><div id="items"></div></div>
+<div id="craftingTab" class="hidden"><h2>Crafting</h2><p class="muted">Make useful items from materials you have gathered. Simple handcrafting can be done wherever you have a little time and space.</p><div id="craftingRecipes"></div></div>
 <div id="saveTab" class="hidden"><h2>Save & Backup</h2><p class="muted">Your game saves automatically in this browser. Export a backup before clearing browser data or changing devices.</p><div class="actions"><button id="exportBtn">Export Save</button><label class="filebtn">Import Save<input id="importFile" type="file" accept="application/json" style="display:none"></label><button class="danger" id="resetBtn">Start New Game</button></div><p id="saveStatus" class="muted"></p></div>
 </section>
 <section class="panel hidden" id="journal"><h2>Current Message</h2><div class="log" id="log"></div></section>
 </main>
-<footer>Version 0.6 · Your progress is stored on this device when supported.</footer>
+<footer>Version 0.7 · Your progress is stored on this device when supported.</footer>
 <script>
 const KEY="forgottenFrontierSave_v01";
 const defaults={name:"",heritage:"Human",background:"laborer",place:"Ashford Village",day:1,period:0,health:100,maxHealth:100,coins:10,skills:{Mining:8,Woodcraft:10,Crafting:8,Foraging:10,Combat:8,Awareness:10},items:{"Rations":3,"Worn pickaxe":1,"Simple hatchet":1,"Rough clothing":1},equipped:{Mining:"Worn pickaxe",Woodcraft:"Simple hatchet"},log:[]};
@@ -115,6 +117,29 @@ state.coins+=qty*price;panel.classList.add("hidden");
 note(`You sell ${qty} ${item.toLowerCase()} for ${qty*price} cp.`);render();save();
 };
 }
+const recipes=[
+ {id:"staff",name:"Wooden Walking Staff",description:"A sturdy, simple staff shaped from a straight branch. It may prove useful on the road.",materials:{"Branches":3},time:1,result:"Wooden walking staff",quantity:1},
+ {id:"stonehammer",name:"Stone Hammer",description:"A rough stone head secured to a wooden handle. A basic hand tool for simple work.",materials:{"Branches":2,"Loose stone":2},time:2,result:"Stone hammer",quantity:1}
+];
+function craftRecipe(id){
+ const recipe=recipes.find(r=>r.id===id);if(!recipe)return;
+ const missing=Object.entries(recipe.materials).filter(([item,qty])=>(state.items[item]||0)<qty);
+ if(missing.length){note("You do not have the materials needed to make that.");showTab("crafting");renderCrafting();return}
+ for(const [item,qty] of Object.entries(recipe.materials)){state.items[item]-=qty;if(state.items[item]<=0)delete state.items[item]}
+ spendTime(recipe.time);addItem(recipe.result,recipe.quantity);
+ state.skills.Crafting=Math.min(100,(state.skills.Crafting||0)+1);
+ note(`You craft ${recipe.result.toLowerCase()}. It takes ${recipe.time} ${recipe.time===1?"time period":"time periods"}, and your Crafting skill improves slightly.`);
+ render();showTab("crafting");save();
+}
+function renderCrafting(){
+ const target=document.getElementById("craftingRecipes");
+ target.innerHTML=recipes.map(r=>{
+  const missing=Object.entries(r.materials).filter(([item,qty])=>(state.items[item]||0)<qty);
+  const materials=Object.entries(r.materials).map(([item,qty])=>`<span>${escapeHtml(item)}: ${state.items[item]||0}/${qty}</span>`).join(" · ");
+  return `<div class="recipe"><h3>${escapeHtml(r.name)}</h3><p>${escapeHtml(r.description)}</p><p class="materials">${materials}</p><p>Time: ${r.time} ${r.time===1?"period":"periods"} · Crafting skill: ${state.skills.Crafting||0}</p><button data-craft="${r.id}" ${missing.length?"disabled":""}>${missing.length?"Missing materials":"Craft item"}</button></div>`;
+ }).join("");
+ target.querySelectorAll("[data-craft]").forEach(b=>b.onclick=()=>craftRecipe(b.dataset.craft));
+}
 function render(){
 document.getElementById("placeName").textContent=state.place;
 document.getElementById("sceneText").textContent=places[state.place]||"You take in your surroundings.";
@@ -157,9 +182,9 @@ add("View character",()=>showTab("character"));add("View inventory",()=>showTab(
 document.getElementById("actionButtons").innerHTML="";
 if(state.place!=="General Store")document.getElementById("sellPanel").classList.add("hidden");
 actions.forEach(([label,fn])=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;document.getElementById("actionButtons").appendChild(b)});
-renderLog();
+renderLog();renderCrafting();
 }
-function showTab(tab){["world","character","inventory","save"].forEach(t=>document.getElementById(t+"Tab").classList.toggle("hidden",t!==tab));document.querySelectorAll("nav button").forEach(b=>b.style.outline=b.dataset.tab===tab?"2px solid var(--gold)":"none")}
+function showTab(tab){["world","character","inventory","crafting","save"].forEach(t=>document.getElementById(t+"Tab").classList.toggle("hidden",t!==tab));document.querySelectorAll("nav button").forEach(b=>b.style.outline=b.dataset.tab===tab?"2px solid var(--gold)":"none")}
 function start(data){state=data;state.equipped=state.equipped||{};if(!("Mining" in state.equipped))state.equipped.Mining=state.items["Worn pickaxe"]?"Worn pickaxe":null;if(!("Woodcraft" in state.equipped))state.equipped.Woodcraft=state.items["Simple hatchet"]?"Simple hatchet":null;if(!weapons[state.equipped.Weapon])state.equipped.Weapon=null;if(!("Armor" in state.equipped))state.equipped.Armor=state.items["Rough clothing"]?"Rough clothing":null;document.getElementById("creation").classList.add("hidden");document.getElementById("game").classList.remove("hidden");document.getElementById("journal").classList.remove("hidden");showTab("world");render();save()}
 document.getElementById("startBtn").onclick=()=>{const name=document.getElementById("heroName").value.trim()||"Rowan";state=structuredClone(defaults);state.name=name;state.heritage=document.getElementById("heritage").value;state.background=document.getElementById("background").value;if(state.background==="laborer"){state.skills.Mining=12;state.skills.Crafting=10}else if(state.background==="craftsman"){state.skills.Crafting=14;state.skills.Mining=10}else if(state.background==="woodsman"){state.skills.Woodcraft=15;state.skills.Foraging=13}else{state.skills.Awareness=15;state.skills.Crafting=9}state.log=["You arrive in Ashford, a frontier village at the edge of the northern forest."];start(state)};
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
