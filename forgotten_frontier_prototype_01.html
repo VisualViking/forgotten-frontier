@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#20251f">
+<title>The Forgotten Frontier — Prototype</title>
+<style>
+:root{--bg:#171b17;--panel:#252c24;--panel2:#30392e;--line:#59634e;--text:#eee9d8;--muted:#b8b39f;--gold:#d9b66b;--green:#9eae82;--red:#c87865}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 Georgia,serif}
+header{padding:18px 16px 12px;background:linear-gradient(135deg,#28372b,#171b17);border-bottom:1px solid var(--line)}
+h1{font-size:1.45rem;margin:0;color:var(--gold);letter-spacing:.04em}header p{margin:4px 0 0;color:var(--muted);font-size:.9rem}
+main{max-width:900px;margin:auto;padding:14px;display:grid;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 5px 18px #0003}
+h2{font-size:1.1rem;color:var(--gold);margin:0 0 10px}
+h3{font-size:1rem;margin:0 0 5px;color:var(--green)}
+.scene{min-height:145px;border-radius:9px;padding:18px;background:linear-gradient(160deg,#45583f,#28372d 58%,#202820);position:relative;overflow:hidden}
+.scene:after{content:"";position:absolute;right:-20px;bottom:-52px;width:210px;height:150px;border-radius:50%;background:#18241c;box-shadow:-90px -25px 0 -15px #344431,-165px 8px 0 -24px #526044;opacity:.75}
+.scene p,.scene h2{position:relative;z-index:1;max-width:75%}.scene h2{color:#f0d28a}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel2);padding:8px;border-radius:8px;text-align:center}.stat small{display:block;color:var(--muted);font-size:.75rem}.stat strong{font-size:1.05rem}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+button,.filebtn{font:inherit;color:var(--text);background:#3a4937;border:1px solid #758064;border-radius:8px;padding:11px 10px;cursor:pointer;text-align:center}
+button:hover,.filebtn:hover{background:#4b5b44}button:disabled{opacity:.4;cursor:not-allowed}
+button.secondary{background:#343a32;border-color:#626858}button.danger{background:#50342e;border-color:#986456}
+input,select{width:100%;padding:10px;border-radius:7px;border:1px solid var(--line);background:#171d18;color:var(--text);font:inherit;margin:4px 0 10px}
+label{font-size:.88rem;color:var(--muted)}
+ul{margin:6px 0;padding-left:20px}li{margin:3px 0}.muted{color:var(--muted)}.gold{color:var(--gold)}
+.log{max-height:180px;overflow:auto;font-size:.9rem}.log p{margin:5px 0;padding-bottom:5px;border-bottom:1px solid #ffffff12}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.skill{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff15;padding:5px 0}
+.hidden{display:none!important}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+nav button{flex:1;min-width:95px;padding:8px 5px;font-size:.9rem}
+footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
+@media(min-width:700px){main{grid-template-columns:1.15fr .85fr}.wide{grid-column:1/-1}.actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><h1>THE FORGOTTEN FRONTIER</h1><p>A small beginning in a much larger world · Prototype 0.1</p></header>
+<main>
+<section class="panel wide" id="creation">
+<h2>Begin Your Journey</h2>
+<p class="muted">Ashford is a quiet frontier village at the edge of the old northern forest. Your story begins here.</p>
+<label for="heroName">Character name</label><input id="heroName" maxlength="20" placeholder="Enter a name" value="Rowan">
+<label for="heritage">People</label><select id="heritage"><option>Human</option><option>Elf</option><option>Dwarf</option><option>Halfling</option></select>
+<label for="background">Background</label><select id="background"><option value="laborer">Laborer — practical and sturdy</option><option value="craftsman">Apprentice craftsman — careful and capable</option><option value="woodsman">Woodsman — familiar with the wild</option><option value="scholar">Scholar's assistant — curious and observant</option></select>
+<button id="startBtn">Create Character</button>
+</section>
+<section class="panel hidden" id="game">
+<nav><button data-tab="world">World</button><button data-tab="character">Character</button><button data-tab="inventory">Inventory</button><button data-tab="save">Save</button></nav>
+<div id="worldTab">
+<div class="scene"><h2 id="placeName">Ashford Village</h2><p id="sceneText">Smoke curls from stone chimneys. A blacksmith's hammer rings near the square, while carts creak along the muddy road.</p></div>
+<div class="stats" style="margin:10px 0"><div class="stat"><small>Day / Time</small><strong id="clock">1 · Morning</strong></div><div class="stat"><small>Health</small><strong id="health">100 / 100</strong></div><div class="stat"><small>Coins</small><strong id="coins">10 cp</strong></div></div>
+<h3>Places & Activities</h3><div class="actions" id="actionButtons"></div>
+</div>
+<div id="characterTab" class="hidden"><h2>Character</h2><p id="charSummary"></p><h3>Skills</h3><div id="skills"></div></div>
+<div id="inventoryTab" class="hidden"><h2>Inventory</h2><div id="items"></div></div>
+<div id="saveTab" class="hidden"><h2>Save & Backup</h2><p class="muted">Your game saves automatically in this browser. Export a backup before clearing browser data or changing devices.</p><div class="actions"><button id="exportBtn">Export Save</button><label class="filebtn">Import Save<input id="importFile" type="file" accept="application/json" style="display:none"></label><button class="danger" id="resetBtn">Start New Game</button></div><p id="saveStatus" class="muted"></p></div>
+</section>
+<section class="panel hidden" id="journal"><h2>Recent Events</h2><div class="log" id="log"></div></section>
+</main>
+<footer>Prototype 0.1 · Your progress is stored on this device when supported.</footer>
+<script>
+const KEY="forgottenFrontierSave_v01";
+const defaults={name:"",heritage:"Human",background:"laborer",place:"Ashford Village",day:1,period:0,health:100,maxHealth:100,coins:10,skills:{Mining:8,Woodcraft:10,Crafting:8,Foraging:10,Combat:8,Awareness:10},items:{"Rations":3,"Worn pickaxe":1,"Simple hatchet":1,"Rough clothing":1},log:[]};
+let state=null;
+const periods=["Morning","Afternoon","Evening","Night"];
+const places={
+"Ashford Village":"Smoke curls from stone chimneys. A blacksmith's hammer rings near the square, while carts creak along the muddy road.",
+"Blacksmith":"The forge glows orange. Master Harlan works at the anvil, shaping a horseshoe with practiced blows.",
+"General Store":"Shelves hold tools, lamp oil, dried food, and everyday supplies. The shopkeeper, Mara, watches the door.",
+"Village Green":"A well stands beneath an old oak. Villagers exchange news while chickens scratch in the dust.",
+"North Road":"The packed-earth road leaves Ashford and winds toward the dark line of the northern forest.",
+"Old Mine Entrance":"A weathered timber frame marks the mine entrance. Cold air drifts from the darkness. The old workings have not been properly explored in years."
+};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));document.getElementById("saveStatus").textContent="Saved on this device."}catch(e){document.getElementById("saveStatus").textContent="Browser storage is unavailable. Export a save backup."}}
+function note(s){state.log.unshift(`${periods[state.period]}, Day ${state.day}: ${s}`);state.log=state.log.slice(0,30);renderLog();save()}
+function advance(n=1){for(let i=0;i<n;i++){state.period++;if(state.period>=4){state.period=0;state.day++}}}
+function addItem(name,n=1){state.items[name]=(state.items[name]||0)+n}
+function spendTime(n=1){advance(n);document.getElementById("clock").textContent=`${state.day} · ${periods[state.period]}`}
+function setPlace(p){state.place=p;render();save()}
+function renderLog(){document.getElementById("log").innerHTML=state.log.map(x=>`<p>${escapeHtml(x)}</p>`).join("")}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){
+document.getElementById("placeName").textContent=state.place;
+document.getElementById("sceneText").textContent=places[state.place]||"You take in your surroundings.";
+document.getElementById("clock").textContent=`${state.day} · ${periods[state.period]}`;
+document.getElementById("health").textContent=`${state.health} / ${state.maxHealth}`;
+document.getElementById("coins").textContent=`${state.coins} cp`;
+document.getElementById("charSummary").textContent=`${state.name} · ${state.heritage} · ${({laborer:"Laborer",craftsman:"Apprentice craftsman",woodsman:"Woodsman",scholar:"Scholar's assistant"})[state.background]}`;
+document.getElementById("skills").innerHTML=Object.entries(state.skills).map(([k,v])=>`<div class="skill"><span>${k}</span><strong>${v}</strong></div>`).join("");
+document.getElementById("items").innerHTML=Object.entries(state.items).filter(x=>x[1]>0).map(([k,v])=>`<div class="skill"><span>${escapeHtml(k)}</span><strong>× ${v}</strong></div>`).join("")||"<p>Nothing carried.</p>";
+const actions=[];
+const add=(label,fn)=>actions.push([label,fn]);
+if(state.place==="Ashford Village"){
+add("Visit the blacksmith",()=>setPlace("Blacksmith"));add("Visit the general store",()=>setPlace("General Store"));add("Go to the village green",()=>setPlace("Village Green"));add("Take the north road",()=>{spendTime();setPlace("North Road");note("You set out along the north road.")});
+}else if(state.place==="Blacksmith"){
+add("Ask Harlan about work",()=>{spendTime();note("Harlan says he may have small jobs once you know more about metalworking.");});add("Return to village square",()=>setPlace("Ashford Village"));
+}else if(state.place==="General Store"){
+add("Ask about supplies",()=>{note("Mara sells practical goods, but you have little coin to spare.");});add("Return to village square",()=>setPlace("Ashford Village"));
+}else if(state.place==="Village Green"){
+add("Speak with villagers",()=>{spendTime();note("You hear talk of wolves seen beyond the northern fields.");});add("Rest by the well",()=>{spendTime();state.health=Math.min(state.maxHealth,state.health+8);note("You rest for a while and recover a little.");render();});add("Return to village square",()=>setPlace("Ashford Village"));
+}else if(state.place==="North Road"){
+add("Continue to the old mine",()=>{spendTime();setPlace("Old Mine Entrance");note("You reach the abandoned mine.");});add("Gather fallen branches",()=>{spendTime();addItem("Branches",2);state.skills.Woodcraft=Math.min(100,state.skills.Woodcraft+1);note("You collect two usable branches. Your woodcraft improves slightly.");render();});add("Return to Ashford",()=>{spendTime();setPlace("Ashford Village")});
+}else if(state.place==="Old Mine Entrance"){
+add("Mine for a while",()=>{spendTime(2);addItem("Iron ore",1);state.skills.Mining=Math.min(100,state.skills.Mining+1);note("You work a shallow, accessible seam and recover one piece of iron ore. Mining improves slightly.");render();});add("Search around the entrance",()=>{spendTime();addItem("Loose stone",2);note("You find a couple of useful stones near the spoil heap.");render();});add("Return to the north road",()=>setPlace("North Road"));
+}
+add("View character",()=>showTab("character"));add("View inventory",()=>showTab("inventory"));
+document.getElementById("actionButtons").innerHTML="";
+actions.forEach(([label,fn])=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;document.getElementById("actionButtons").appendChild(b)});
+renderLog();
+}
+function showTab(tab){["world","character","inventory","save"].forEach(t=>document.getElementById(t+"Tab").classList.toggle("hidden",t!==tab));document.querySelectorAll("nav button").forEach(b=>b.style.outline=b.dataset.tab===tab?"2px solid var(--gold)":"none")}
+function start(data){state=data;document.getElementById("creation").classList.add("hidden");document.getElementById("game").classList.remove("hidden");document.getElementById("journal").classList.remove("hidden");showTab("world");render();save()}
+document.getElementById("startBtn").onclick=()=>{const name=document.getElementById("heroName").value.trim()||"Rowan";state=structuredClone(defaults);state.name=name;state.heritage=document.getElementById("heritage").value;state.background=document.getElementById("background").value;if(state.background==="laborer"){state.skills.Mining=12;state.skills.Crafting=10}else if(state.background==="craftsman"){state.skills.Crafting=14;state.skills.Mining=10}else if(state.background==="woodsman"){state.skills.Woodcraft=15;state.skills.Foraging=13}else{state.skills.Awareness=15;state.skills.Crafting=9}state.log=["You arrive in Ashford, a frontier village at the edge of the northern forest."];start(state)};
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+document.getElementById("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="forgotten-frontier-save.json";a.click();URL.revokeObjectURL(a.href);document.getElementById("saveStatus").textContent="Save exported."};
+document.getElementById("importFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.name||!d.skills||!d.items)throw Error();start(d);note("A saved journey was imported.");}catch(err){alert("That file does not look like a valid Forgotten Frontier save.")}e.target.value=""};
+document.getElementById("resetBtn").onclick=()=>{if(confirm("Start a new journey? Export your current save first if you want to keep it.")){localStorage.removeItem(KEY);state=null;document.getElementById("game").classList.add("hidden");document.getElementById("journal").classList.add("hidden");document.getElementById("creation").classList.remove("hidden")}};
+try{const old=localStorage.getItem(KEY);if(old){const d=JSON.parse(old);if(d.name&&d.skills&&d.items){const b=document.createElement("button");b.textContent=`Continue as ${d.name}`;b.style.marginLeft="8px";b.onclick=()=>start(d);document.getElementById("creation").appendChild(b)}}}catch(e){}
+</script>
+</body>
+</html>
