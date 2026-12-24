@@ -17,7 +17,7 @@ h3{font-size:1rem;margin:0 0 5px;color:var(--green)}
 .scene{min-height:145px;border-radius:9px;padding:18px;background:linear-gradient(160deg,#45583f,#28372d 58%,#202820);position:relative;overflow:hidden}
 .scene:after{content:"";position:absolute;right:-20px;bottom:-52px;width:210px;height:150px;border-radius:50%;background:#18241c;box-shadow:-90px -25px 0 -15px #344431,-165px 8px 0 -24px #526044;opacity:.75}
 .scene p,.scene h2{position:relative;z-index:1;max-width:75%}.scene h2{color:#f0d28a}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.time-stat{grid-column:1/-1}
 .stat{background:var(--panel2);padding:8px;border-radius:8px;text-align:center}.stat small{display:block;color:var(--muted);font-size:.75rem}.stat strong{font-size:1.05rem}
 .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 button,.filebtn{font:inherit;color:var(--text);background:#3a4937;border:1px solid #758064;border-radius:8px;padding:11px 10px;cursor:pointer;text-align:center}
@@ -52,7 +52,7 @@ footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
 <nav><button data-tab="world">World</button><button data-tab="character">Character</button><button data-tab="inventory">Inventory</button><button data-tab="save">Save</button></nav>
 <div id="worldTab">
 <div class="scene"><h2 id="placeName">Ashford Village</h2><p id="sceneText">Smoke curls from stone chimneys. A blacksmith's hammer rings near the square, while carts creak along the muddy road.</p></div>
-<div class="stats" style="margin:10px 0"><div class="stat"><small>Day / Time</small><strong id="clock">1 · Morning</strong></div><div class="stat"><small>Health</small><strong id="health">100 / 100</strong></div><div class="stat"><small>Coins</small><strong id="coins">10 cp</strong></div></div>
+<div class="stats" style="margin:10px 0"><div class="stat time-stat"><small>Day / Time</small><strong id="clock">1 · Morning</strong></div><div class="stat"><small>Health</small><strong id="health">100 / 100</strong></div><div class="stat"><small>Coins</small><strong id="coins">10 cp</strong></div></div>
 <h3>Places & Activities</h3><div class="actions" id="actionButtons"></div><div id="sellPanel" class="sell-panel hidden"></div>
 </div>
 <div id="characterTab" class="hidden"><h2>Character</h2><p id="charSummary"></p><h3>Skills</h3><div id="skills"></div></div>
