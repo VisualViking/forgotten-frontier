@@ -38,7 +38,7 @@ footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
 </style>
 </head>
 <body>
-<header><h1>THE FORGOTTEN FRONTIER</h1><p>A small beginning in a much larger world · Version 0.4</p></header>
+<header><h1>THE FORGOTTEN FRONTIER</h1><p>A small beginning in a much larger world · Version 0.5</p></header>
 <main>
 <section class="panel wide" id="creation">
 <h2>Begin Your Journey</h2>
@@ -61,13 +61,23 @@ footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
 </section>
 <section class="panel hidden" id="journal"><h2>Current Message</h2><div class="log" id="log"></div></section>
 </main>
-<footer>Version 0.4 · Your progress is stored on this device when supported.</footer>
+<footer>Version 0.5 · Your progress is stored on this device when supported.</footer>
 <script>
 const KEY="forgottenFrontierSave_v01";
 const defaults={name:"",heritage:"Human",background:"laborer",place:"Ashford Village",day:1,period:0,health:100,maxHealth:100,coins:10,skills:{Mining:8,Woodcraft:10,Crafting:8,Foraging:10,Combat:8,Awareness:10},items:{"Rations":3,"Worn pickaxe":1,"Simple hatchet":1,"Rough clothing":1},equipped:{Mining:"Worn pickaxe",Woodcraft:"Simple hatchet"},log:[]};
 const equipment={"Worn pickaxe":{skill:"Mining",bonus:0},"Iron pickaxe":{skill:"Mining",bonus:5},"Simple hatchet":{skill:"Woodcraft",bonus:3}};
 function effectiveSkill(skill){const base=state.skills[skill]||0;const tool=equipment[state.equipped?.[skill]];return Math.min(100,base+(tool?tool.bonus:0))}
-function equipItem(item){const gear=equipment[item];if(!gear||!(state.items[item]>0))return;state.equipped=state.equipped||{};state.equipped[gear.skill]=item;note(`You equip the ${item.toLowerCase()}. ${gear.skill} is now ${effectiveSkill(gear.skill)} with its bonus.`);render();save()}
+const weapons={"Worn pickaxe":{kind:"improvised"},"Simple hatchet":{kind:"improvised"}};
+const armor={"Rough clothing":{kind:"basic"}};
+function equipItem(item,slot){
+ if(!(state.items[item]>0))return;
+ state.equipped=state.equipped||{};
+ if(slot==="tool"){const gear=equipment[item];if(!gear)return;state.equipped[gear.skill]=item;note(`You equip the ${item.toLowerCase()} as a tool. ${gear.skill} is now ${effectiveSkill(gear.skill)} with its bonus.`);}
+ else if(slot==="weapon"&&weapons[item]){state.equipped.Weapon=item;note(`You equip the ${item.toLowerCase()} as an improvised weapon.`);}
+ else if(slot==="armor"&&armor[item]){state.equipped.Armor=item;note(`You equip the ${item.toLowerCase()} as armor.`);}
+ else return;
+ render();save()
+}
 let state=null;
 const periods=["Morning","Afternoon","Evening","Night"];
 const places={
@@ -114,9 +124,20 @@ document.getElementById("coins").textContent=`${state.coins} cp`;
 document.getElementById("charSummary").textContent=`${state.name} · ${state.heritage} · ${({laborer:"Laborer",craftsman:"Apprentice craftsman",woodsman:"Woodsman",scholar:"Scholar's assistant"})[state.background]}`;
 document.getElementById("skills").innerHTML=Object.entries(state.skills).map(([k,v])=>{const effective=effectiveSkill(k),bonus=effective-v;return `<div class="skill"><span>${k}<small class="muted"> · ${escapeHtml(state.equipped?.[k]||"No tool")}</small></span><strong>${effective}${bonus? ` <small class="gold">(+${bonus})</small>`:""}</strong></div>`}).join("");
 const equippedRows=["Mining","Woodcraft"].map(skill=>{const item=state.equipped?.[skill];const gear=equipment[item];return `<div class="skill"><span>${skill} tool</span><strong>${item?escapeHtml(item)+` (+${gear.bonus})`:"None"}</strong></div>`}).join("");
-const inventoryRows=Object.entries(state.items).filter(x=>x[1]>0).map(([k,v])=>{const gear=equipment[k],isEquipped=gear&&state.equipped?.[gear.skill]===k;return `<div class="skill"><span>${escapeHtml(k)} × ${v}</span>${gear?`<button class="secondary" style="padding:5px 9px" ${isEquipped?"disabled":""} data-equip="${escapeHtml(k)}">${isEquipped?"Equipped":"Equip"}</button>`:`<strong>Carried</strong>`}</div>`}).join("");
-document.getElementById("items").innerHTML=`<h3>Equipped tools</h3>${equippedRows}<h3 style="margin-top:14px">Carried items</h3>${inventoryRows||"<p>Nothing carried.</p>"}`;
-document.querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>equipItem(b.dataset.equip));
+const weaponRow=`<div class="skill"><span>Weapon</span><strong>${state.equipped?.Weapon?escapeHtml(state.equipped.Weapon):"None"}</strong></div>`;
+const armorRow=`<div class="skill"><span>Armor</span><strong>${state.equipped?.Armor?escapeHtml(state.equipped.Armor):"None"}</strong></div>`;
+const inventoryRows=Object.entries(state.items).filter(x=>x[1]>0).map(([k,v])=>{
+ const gear=equipment[k],isTool=gear&&state.equipped?.[gear.skill]===k,isWeapon=!!weapons[k],weaponEquipped=state.equipped?.Weapon===k,isArmor=!!armor[k],armorEquipped=state.equipped?.Armor===k;
+ let controls="";
+ if(gear)controls+=`<button class="secondary" style="padding:5px 9px" ${isTool?"disabled":""} data-equip-tool="${escapeHtml(k)}">${isTool?"Tool equipped":"Equip tool"}</button>`;
+ if(isWeapon)controls+=`<button class="secondary" style="padding:5px 9px" ${weaponEquipped?"disabled":""} data-equip-weapon="${escapeHtml(k)}">${weaponEquipped?"Weapon equipped":"Equip weapon"}</button>`;
+ if(isArmor)controls+=`<button class="secondary" style="padding:5px 9px" ${armorEquipped?"disabled":""} data-equip-armor="${escapeHtml(k)}">${armorEquipped?"Armor equipped":"Equip armor"}</button>`;
+ return `<div class="skill"><span>${escapeHtml(k)} × ${v}</span><span class="row" style="justify-content:flex-end">${controls||"<strong>Carried</strong>"}</span></div>`;
+}).join("");
+document.getElementById("items").innerHTML=`<h3>Equipped tools</h3>${equippedRows}<h3 style="margin-top:14px">Equipped weapons</h3>${weaponRow}<h3 style="margin-top:14px">Equipped armor</h3>${armorRow}<h3 style="margin-top:14px">Carried items</h3>${inventoryRows||"<p>Nothing carried.</p>"}`;
+document.querySelectorAll("[data-equip-tool]").forEach(b=>b.onclick=()=>equipItem(b.dataset.equipTool,"tool"));
+document.querySelectorAll("[data-equip-weapon]").forEach(b=>b.onclick=()=>equipItem(b.dataset.equipWeapon,"weapon"));
+document.querySelectorAll("[data-equip-armor]").forEach(b=>b.onclick=()=>equipItem(b.dataset.equipArmor,"armor"));
 const actions=[];
 const add=(label,fn)=>actions.push([label,fn]);
 if(state.place==="Ashford Village"){
@@ -139,7 +160,7 @@ actions.forEach(([label,fn])=>{const b=document.createElement("button");b.textCo
 renderLog();
 }
 function showTab(tab){["world","character","inventory","save"].forEach(t=>document.getElementById(t+"Tab").classList.toggle("hidden",t!==tab));document.querySelectorAll("nav button").forEach(b=>b.style.outline=b.dataset.tab===tab?"2px solid var(--gold)":"none")}
-function start(data){state=data;state.equipped=state.equipped||{Mining:state.items["Worn pickaxe"]?"Worn pickaxe":null,Woodcraft:state.items["Simple hatchet"]?"Simple hatchet":null};document.getElementById("creation").classList.add("hidden");document.getElementById("game").classList.remove("hidden");document.getElementById("journal").classList.remove("hidden");showTab("world");render();save()}
+function start(data){state=data;state.equipped=state.equipped||{};if(!("Mining" in state.equipped))state.equipped.Mining=state.items["Worn pickaxe"]?"Worn pickaxe":null;if(!("Woodcraft" in state.equipped))state.equipped.Woodcraft=state.items["Simple hatchet"]?"Simple hatchet":null;if(!("Weapon" in state.equipped))state.equipped.Weapon=null;if(!("Armor" in state.equipped))state.equipped.Armor=state.items["Rough clothing"]?"Rough clothing":null;document.getElementById("creation").classList.add("hidden");document.getElementById("game").classList.remove("hidden");document.getElementById("journal").classList.remove("hidden");showTab("world");render();save()}
 document.getElementById("startBtn").onclick=()=>{const name=document.getElementById("heroName").value.trim()||"Rowan";state=structuredClone(defaults);state.name=name;state.heritage=document.getElementById("heritage").value;state.background=document.getElementById("background").value;if(state.background==="laborer"){state.skills.Mining=12;state.skills.Crafting=10}else if(state.background==="craftsman"){state.skills.Crafting=14;state.skills.Mining=10}else if(state.background==="woodsman"){state.skills.Woodcraft=15;state.skills.Foraging=13}else{state.skills.Awareness=15;state.skills.Crafting=9}state.log=["You arrive in Ashford, a frontier village at the edge of the northern forest."];start(state)};
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 document.getElementById("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="forgotten-frontier-save.json";a.click();URL.revokeObjectURL(a.href);document.getElementById("saveStatus").textContent="Save exported."};
