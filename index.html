@@ -30,6 +30,7 @@ ul{margin:6px 0;padding-left:20px}li{margin:3px 0}.muted{color:var(--muted)}.gol
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
 .skill{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff15;padding:5px 0}
 .hidden{display:none!important}
+.sell-panel{margin-top:10px;padding:12px;background:var(--panel2);border:1px solid var(--line);border-radius:9px}.sell-panel input[type=range]{padding:0;margin:10px 0;accent-color:var(--gold)}.sell-summary{display:flex;justify-content:space-between;gap:10px;margin:5px 0 10px}.sell-summary strong{color:var(--gold)}
 nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
 nav button{flex:1;min-width:95px;padding:8px 5px;font-size:.9rem}
 footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
@@ -52,7 +53,7 @@ footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
 <div id="worldTab">
 <div class="scene"><h2 id="placeName">Ashford Village</h2><p id="sceneText">Smoke curls from stone chimneys. A blacksmith's hammer rings near the square, while carts creak along the muddy road.</p></div>
 <div class="stats" style="margin:10px 0"><div class="stat"><small>Day / Time</small><strong id="clock">1 · Morning</strong></div><div class="stat"><small>Health</small><strong id="health">100 / 100</strong></div><div class="stat"><small>Coins</small><strong id="coins">10 cp</strong></div></div>
-<h3>Places & Activities</h3><div class="actions" id="actionButtons"></div>
+<h3>Places & Activities</h3><div class="actions" id="actionButtons"></div><div id="sellPanel" class="sell-panel hidden"></div>
 </div>
 <div id="characterTab" class="hidden"><h2>Character</h2><p id="charSummary"></p><h3>Skills</h3><div id="skills"></div></div>
 <div id="inventoryTab" class="hidden"><h2>Inventory</h2><div id="items"></div></div>
@@ -83,7 +84,24 @@ function setPlace(p){state.place=p;render();save()}
 function renderLog(){document.getElementById("log").innerHTML=state.log.slice(0,1).map(x=>`<p>${escapeHtml(x)}</p>`).join("")}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function trade(item,price){if(state.coins<price){note(`You cannot afford ${item}. It costs ${price} cp, and you have ${state.coins} cp.`);return}state.coins-=price;addItem(item,1);note(`You buy ${item} for ${price} cp.`);render();save()}
-function sellItem(item,price){const owned=state.items[item]||0;if(owned<1){note(`You have no ${item.toLowerCase()} to sell.`);return}const answer=prompt(`You have ${owned} ${item.toLowerCase()}. How many would you like to sell? Mara pays ${price} cp each.`);if(answer===null)return;const qty=Number(answer);if(!Number.isInteger(qty)||qty<1||qty>owned){note(`Enter a whole number from 1 to ${owned}. Nothing was sold.`);return}if(!confirm(`Sell ${qty} ${item.toLowerCase()} for ${qty*price} cp?`))return;state.items[item]-=qty;if(state.items[item]===0)delete state.items[item];state.coins+=qty*price;note(`You sell ${qty} ${item.toLowerCase()} for ${qty*price} cp.`);render();save()}
+function sellItem(item,price){
+const owned=state.items[item]||0;
+if(owned<1){note(`You have no ${item.toLowerCase()} to sell.`);return}
+const panel=document.getElementById("sellPanel");
+panel.classList.remove("hidden");
+panel.innerHTML=`<h3>Sell ${escapeHtml(item)}</h3><p class="muted">Mara pays ${price} cp each. You have ${owned}.</p><label for="sellQuantity">Quantity to sell</label><input id="sellQuantity" type="range" min="1" max="${owned}" value="${owned}"><div class="sell-summary"><span><strong id="sellQtyValue">${owned}</strong> of ${owned}</span><span>Total: <strong id="sellTotal">${owned*price} cp</strong></span></div><button id="confirmSell">Sell selected amount</button> <button class="secondary" id="cancelSell">Cancel</button>`;
+const slider=document.getElementById("sellQuantity");
+const update=()=>{document.getElementById("sellQtyValue").textContent=slider.value;document.getElementById("sellTotal").textContent=(Number(slider.value)*price)+" cp"};
+slider.oninput=update;
+document.getElementById("cancelSell").onclick=()=>panel.classList.add("hidden");
+document.getElementById("confirmSell").onclick=()=>{
+const qty=Number(slider.value),current=state.items[item]||0;
+if(!Number.isInteger(qty)||qty<1||qty>current){panel.classList.add("hidden");note("Your inventory changed. Please select the sale again.");return}
+state.items[item]-=qty;if(state.items[item]===0)delete state.items[item];
+state.coins+=qty*price;panel.classList.add("hidden");
+note(`You sell ${qty} ${item.toLowerCase()} for ${qty*price} cp.`);render();save();
+};
+}
 function render(){
 document.getElementById("placeName").textContent=state.place;
 document.getElementById("sceneText").textContent=places[state.place]||"You take in your surroundings.";
@@ -110,6 +128,7 @@ add("Mine for a while",()=>{spendTime(2);addItem("Iron ore",1);state.skills.Mini
 }
 add("View character",()=>showTab("character"));add("View inventory",()=>showTab("inventory"));
 document.getElementById("actionButtons").innerHTML="";
+if(state.place!=="General Store")document.getElementById("sellPanel").classList.add("hidden");
 actions.forEach(([label,fn])=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;document.getElementById("actionButtons").appendChild(b)});
 renderLog();
 }
