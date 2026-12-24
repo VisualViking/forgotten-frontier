@@ -26,7 +26,7 @@ button.secondary{background:#343a32;border-color:#626858}button.danger{backgroun
 input,select{width:100%;padding:10px;border-radius:7px;border:1px solid var(--line);background:#171d18;color:var(--text);font:inherit;margin:4px 0 10px}
 label{font-size:.88rem;color:var(--muted)}
 ul{margin:6px 0;padding-left:20px}li{margin:3px 0}.muted{color:var(--muted)}.gold{color:var(--gold)}
-.log{max-height:180px;overflow:auto;font-size:.9rem}.log p{margin:5px 0;padding-bottom:5px;border-bottom:1px solid #ffffff12}
+.log{font-size:.9rem;min-height:1.5em}.log p{margin:5px 0;padding-bottom:5px;border-bottom:1px solid #ffffff12}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
 .skill{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff15;padding:5px 0}
 .hidden{display:none!important}
@@ -37,7 +37,7 @@ footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
 </style>
 </head>
 <body>
-<header><h1>THE FORGOTTEN FRONTIER</h1><p>A small beginning in a much larger world · Prototype 0.1</p></header>
+<header><h1>THE FORGOTTEN FRONTIER</h1><p>A small beginning in a much larger world · Prototype 0.2</p></header>
 <main>
 <section class="panel wide" id="creation">
 <h2>Begin Your Journey</h2>
@@ -58,9 +58,9 @@ footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
 <div id="inventoryTab" class="hidden"><h2>Inventory</h2><div id="items"></div></div>
 <div id="saveTab" class="hidden"><h2>Save & Backup</h2><p class="muted">Your game saves automatically in this browser. Export a backup before clearing browser data or changing devices.</p><div class="actions"><button id="exportBtn">Export Save</button><label class="filebtn">Import Save<input id="importFile" type="file" accept="application/json" style="display:none"></label><button class="danger" id="resetBtn">Start New Game</button></div><p id="saveStatus" class="muted"></p></div>
 </section>
-<section class="panel hidden" id="journal"><h2>Recent Events</h2><div class="log" id="log"></div></section>
+<section class="panel hidden" id="journal"><h2>Current Message</h2><div class="log" id="log"></div></section>
 </main>
-<footer>Prototype 0.1 · Your progress is stored on this device when supported.</footer>
+<footer>Prototype 0.2 · Your progress is stored on this device when supported.</footer>
 <script>
 const KEY="forgottenFrontierSave_v01";
 const defaults={name:"",heritage:"Human",background:"laborer",place:"Ashford Village",day:1,period:0,health:100,maxHealth:100,coins:10,skills:{Mining:8,Woodcraft:10,Crafting:8,Foraging:10,Combat:8,Awareness:10},items:{"Rations":3,"Worn pickaxe":1,"Simple hatchet":1,"Rough clothing":1},log:[]};
@@ -75,13 +75,15 @@ const places={
 "Old Mine Entrance":"A weathered timber frame marks the mine entrance. Cold air drifts from the darkness. The old workings have not been properly explored in years."
 };
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));document.getElementById("saveStatus").textContent="Saved on this device."}catch(e){document.getElementById("saveStatus").textContent="Browser storage is unavailable. Export a save backup."}}
-function note(s){state.log.unshift(`${periods[state.period]}, Day ${state.day}: ${s}`);state.log=state.log.slice(0,30);renderLog();save()}
+function note(s){state.log=[`${periods[state.period]}, Day ${state.day}: ${s}`];renderLog();save()}
 function advance(n=1){for(let i=0;i<n;i++){state.period++;if(state.period>=4){state.period=0;state.day++}}}
 function addItem(name,n=1){state.items[name]=(state.items[name]||0)+n}
 function spendTime(n=1){advance(n);document.getElementById("clock").textContent=`${state.day} · ${periods[state.period]}`}
 function setPlace(p){state.place=p;render();save()}
 function renderLog(){document.getElementById("log").innerHTML=state.log.map(x=>`<p>${escapeHtml(x)}</p>`).join("")}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function trade(item,price){if(state.coins<price){note(`You cannot afford ${item}. It costs ${price} cp, and you have ${state.coins} cp.`);return}state.coins-=price;addItem(item,1);note(`You buy ${item} for ${price} cp.`);render();save()}
+function sellItem(item,price){const owned=state.items[item]||0;if(owned<1){note(`You have no ${item.toLowerCase()} to sell.`);return}const answer=prompt(`You have ${owned} ${item.toLowerCase()}. How many would you like to sell? Mara pays ${price} cp each.`);if(answer===null)return;const qty=Number(answer);if(!Number.isInteger(qty)||qty<1||qty>owned){note(`Enter a whole number from 1 to ${owned}. Nothing was sold.`);return}if(!confirm(`Sell ${qty} ${item.toLowerCase()} for ${qty*price} cp?`))return;state.items[item]-=qty;if(state.items[item]===0)delete state.items[item];state.coins+=qty*price;note(`You sell ${qty} ${item.toLowerCase()} for ${qty*price} cp.`);render();save()}
 function render(){
 document.getElementById("placeName").textContent=state.place;
 document.getElementById("sceneText").textContent=places[state.place]||"You take in your surroundings.";
@@ -98,7 +100,7 @@ add("Visit the blacksmith",()=>setPlace("Blacksmith"));add("Visit the general st
 }else if(state.place==="Blacksmith"){
 add("Ask Harlan about work",()=>{spendTime();note("Harlan says he may have small jobs once you know more about metalworking.");});add("Return to village square",()=>setPlace("Ashford Village"));
 }else if(state.place==="General Store"){
-add("Ask about supplies",()=>{note("Mara sells practical goods, but you have little coin to spare.");});add("Return to village square",()=>setPlace("Ashford Village"));
+add("Buy rations — 3 cp",()=>trade("Rations",3));add("Buy a waterskin — 5 cp",()=>trade("Waterskin",5));add("Buy a lantern — 8 cp",()=>trade("Lantern",8));add("Buy an iron pickaxe — 15 cp",()=>trade("Iron pickaxe",15));add("Sell branches — 1 cp each",()=>sellItem("Branches",1));add("Sell loose stone — 1 cp each",()=>sellItem("Loose stone",1));add("Sell iron ore — 4 cp each",()=>sellItem("Iron ore",4));add("Ask Mara about prices",()=>note("Mara buys useful materials in reasonable condition. She pays 1 cp for a branch or loose stone, and 4 cp for iron ore."));add("Return to village square",()=>setPlace("Ashford Village"));
 }else if(state.place==="Village Green"){
 add("Speak with villagers",()=>{spendTime();note("You hear talk of wolves seen beyond the northern fields.");});add("Rest by the well",()=>{spendTime();state.health=Math.min(state.maxHealth,state.health+8);note("You rest for a while and recover a little.");render();});add("Return to village square",()=>setPlace("Ashford Village"));
 }else if(state.place==="North Road"){
