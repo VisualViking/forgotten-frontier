@@ -70,7 +70,7 @@ const KEY="forgottenFrontierSave_v01";
 const defaults={name:"",heritage:"Human",background:"laborer",place:"Ashford Village",day:1,period:0,health:100,maxHealth:100,coins:10,skills:{Mining:8,Woodcraft:10,Crafting:8,Foraging:10,Combat:8,Awareness:10},items:{"Rations":3,"Worn pickaxe":1,"Simple hatchet":1,"Rough clothing":1},equipped:{Mining:"Worn pickaxe",Woodcraft:"Simple hatchet"},log:[]};
 const equipment={"Worn pickaxe":{skill:"Mining",bonus:0},"Iron pickaxe":{skill:"Mining",bonus:5},"Simple hatchet":{skill:"Woodcraft",bonus:3},"Stone hammer":{skill:"Crafting",bonus:2}};
 function effectiveSkill(skill){const base=state.skills[skill]||0;const tool=equipment[state.equipped?.[skill]];return Math.min(100,base+(tool?tool.bonus:0))}
-const weapons={};
+const weapons={"Wooden walking staff":{kind:"basic"}};
 const armor={"Rough clothing":{kind:"basic"}};
 function equipItem(item,slot){
  if(!(state.items[item]>0))return;
