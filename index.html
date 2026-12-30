@@ -223,7 +223,7 @@ document.querySelectorAll("[data-unequip-weapon]").forEach(b=>b.onclick=()=>uneq
 document.querySelectorAll("[data-unequip-armor]").forEach(b=>b.onclick=()=>unequipItem(b.dataset.unequipArmor,"armor"));
 const actions=[];
 const add=(label,fn)=>actions.push([label,fn]);
-if(state.place==="Ashford Village"){
+if(state.combat){\n// During combat, location activities are unavailable.\n}else if(state.place==="Ashford Village"){
 add("Visit the blacksmith",()=>setPlace("Blacksmith"));add("Visit the general store",()=>setPlace("General Store"));add("Go to the village green",()=>setPlace("Village Green"));add("Take the north road",()=>{spendTime();setPlace("North Road");note("You set out along the north road.")});
 }else if(state.place==="Blacksmith"){
 add("Ask Harlan about work",()=>{spendTime();note("Harlan says he may have small jobs once you know more about metalworking.");});add("Return to village square",()=>setPlace("Ashford Village"));
