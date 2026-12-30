@@ -124,7 +124,8 @@ function forage(){
  const quantity=1+(Math.random()*100<extraChance?1:0);
  addItem(found,quantity);
  state.skills.Foraging=Math.min(100,(state.skills.Foraging||0)+1);
- const result=`You search the woodland and gather ${quantity} ${found.toLowerCase()}${quantity===1?"":"s"}. Your Foraging skill improves slightly.`;
+ const gatheredName=found==="Wild herbs"?(quantity===1?"wild herb":"wild herbs"):(quantity===1?"wild berry":"wild berries");
+ const result=`You search the woodland and gather ${quantity} ${gatheredName}. Your Foraging skill improves slightly.`;
  if(Math.random()<0.08){
   startCombat("wolf",result+" As you gather, you hear a growl nearby.");
  }else{
