@@ -41,7 +41,7 @@ footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
 </style>
 </head>
 <body>
-<header><h1>THE FORGOTTEN FRONTIER</h1><p>A small beginning in a much larger world · Version 0.9</p></header>
+<header><h1>THE FORGOTTEN FRONTIER</h1><p>A small beginning in a much larger world · Version 0.10</p></header>
 <main>
 <section class="panel wide" id="creation">
 <h2>Begin Your Journey</h2>
@@ -83,10 +83,10 @@ function equipItem(item,slot){
  render();save()
 }
 const enemyTypes={wolf:{name:"Grey Wolf",maxHealth:24,damageMin:4,damageMax:7,accuracy:58,description:"A lean grey wolf blocks the road, keeping low and watching your movements."}};
-function startCombat(enemyId){
- const enemy=enemyTypes[enemyId];if(!enemy||state.combat||state.wolfDefeated)return;
+function startCombat(enemyId,introMessage=""){
+ const enemy=enemyTypes[enemyId];if(!enemy||state.combat||state.wolfDefeated&&enemyId==="wolf"&&!introMessage)return;
  state.combat={enemyId,health:enemy.maxHealth,maxHealth:enemy.maxHealth};
- note(enemy.description);render();save();
+ note((introMessage?introMessage+" ":"")+enemy.description);render();save();
 }
 function combatAttack(){
  if(!state.combat)return;
@@ -114,6 +114,22 @@ function combatAttack(){
   note(message+" You are badly hurt and lose consciousness. Villagers bring you back to Ashford; after some time you wake with 1 health.");render();save();return;
  }
  note(message);render();save();
+}
+function forage(){
+ if(state.combat)return;
+ spendTime(1);
+ const skill=effectiveSkill("Foraging");
+ const found=Math.random()<0.5?"Wild herbs":"Wild berries";
+ const extraChance=Math.min(55,skill*1.5);
+ const quantity=1+(Math.random()*100<extraChance?1:0);
+ addItem(found,quantity);
+ state.skills.Foraging=Math.min(100,(state.skills.Foraging||0)+1);
+ const result=`You search the woodland and gather ${quantity} ${found.toLowerCase()}${quantity===1?"":"s"}. Your Foraging skill improves slightly.`;
+ if(Math.random()<0.08){
+  startCombat("wolf",result+" As you gather, you hear a growl nearby.");
+ }else{
+  note(result);render();save();
+ }
 }
 function retreatCombat(){
  if(!state.combat)return;
@@ -235,6 +251,7 @@ add("Buy rations — 3 cp",()=>trade("Rations",3));add("Buy a waterskin — 5 cp
 add("Speak with villagers",()=>{spendTime();note("You hear talk of wolves seen beyond the northern fields.");});add("Rest by the well",()=>{spendTime();state.health=Math.min(state.maxHealth,state.health+8);note("You rest for a while and recover a little.");render();});add("Return to village square",()=>setPlace("Ashford Village"));
 }else if(state.place==="North Road"){
 if(!state.wolfDefeated)add("Explore the wooded stretch",()=>{spendTime();startCombat("wolf")});
+add("Forage in the woods",forage);
 add("Continue to the old mine",()=>{spendTime();setPlace("Old Mine Entrance");note("You reach the abandoned mine.");});add("Gather fallen branches",()=>{spendTime();const skill=effectiveSkill("Woodcraft"),extra=Math.random()*100<Math.min(60,skill*2)?1:0;addItem("Branches",2+extra);state.skills.Woodcraft=Math.min(100,state.skills.Woodcraft+1);note(`You collect ${2+extra} usable branches${extra?". Your woodcraft and hatchet help you find extra material.":". Your woodcraft improves slightly."}`);render();});add("Return to Ashford",()=>{spendTime();setPlace("Ashford Village")});
 }else if(state.place==="Old Mine Entrance"){
 add("Mine for a while",()=>{spendTime(2);const skill=effectiveSkill("Mining"),extra=Math.random()*100<Math.min(60,skill*2)?1:0;addItem("Iron ore",1+extra);state.skills.Mining=Math.min(100,state.skills.Mining+1);note(`You work a shallow, accessible seam and recover ${1+extra} piece${extra?"s":""} of iron ore${extra?". Your mining skill and pickaxe help you extract extra ore.":". Mining improves slightly."}`);render();});add("Search around the entrance",()=>{spendTime();addItem("Loose stone",2);note("You find a couple of useful stones near the spoil heap.");render();});add("Return to the north road",()=>setPlace("North Road"));
