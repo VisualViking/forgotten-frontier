@@ -41,7 +41,7 @@ footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
 </style>
 </head>
 <body>
-<header><h1>THE FORGOTTEN FRONTIER</h1><p>A small beginning in a much larger world · Version 0.10</p></header>
+<header><h1>THE FORGOTTEN FRONTIER</h1><p>A small beginning in a much larger world · Version 0.11</p></header>
 <main>
 <section class="panel wide" id="creation">
 <h2>Begin Your Journey</h2>
@@ -65,7 +65,7 @@ footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
 </section>
 <section class="panel hidden" id="journal"><h2>Current Message</h2><div class="log" id="log"></div></section>
 </main>
-<footer>Version 0.10 · Your progress is stored on this device when supported.</footer>
+<footer>Version 0.11 · Your progress is stored on this device when supported.</footer>
 <script>
 const KEY="forgottenFrontierSave_v01";
 const defaults={name:"",heritage:"Human",background:"laborer",place:"Ashford Village",day:1,period:0,health:100,maxHealth:100,coins:10,skills:{Mining:8,Woodcraft:10,Crafting:8,Foraging:10,Combat:8,Awareness:10},items:{"Rations":3,"Worn pickaxe":1,"Simple hatchet":1,"Rough clothing":1},equipped:{Mining:"Worn pickaxe",Woodcraft:"Simple hatchet"},log:[]};
@@ -214,7 +214,7 @@ document.getElementById("coins").textContent=`${state.coins} cp`;
 const battlePanel=document.getElementById("battlePanel");
 if(state.combat){const enemy=enemyTypes[state.combat.enemyId];const pct=Math.max(0,state.combat.health/state.combat.maxHealth*100);battlePanel.innerHTML=`<div class="battle"><h3>${enemy.name}</h3><p class="battle-status">${enemy.description}</p><div class="skill"><span>Enemy health</span><strong>${state.combat.health} / ${state.combat.maxHealth}</strong></div><div class="battle-health"><span style="width:${pct}%"></span></div><p class="battle-status">Your Combat skill: ${state.skills.Combat||0} · Weapon: ${escapeHtml(state.equipped?.Weapon||"Unarmed")}</p><div class="actions"><button id="attackBtn">Attack</button><button class="secondary" id="retreatBtn">Retreat</button></div></div>`;document.getElementById("attackBtn").onclick=combatAttack;document.getElementById("retreatBtn").onclick=retreatCombat;}else battlePanel.innerHTML="";
 document.getElementById("charSummary").textContent=`${state.name} · ${state.heritage} · ${({laborer:"Laborer",craftsman:"Apprentice craftsman",woodsman:"Woodsman",scholar:"Scholar's assistant"})[state.background]}`;
-document.getElementById("skills").innerHTML=Object.entries(state.skills).map(([k,v])=>{const effective=effectiveSkill(k),bonus=effective-v;return `<div class="skill"><span>${k}<small class="muted"> · ${escapeHtml(state.equipped?.[k]||"No tool")}</small></span><strong>${effective}${bonus? ` <small class="gold">(+${bonus})</small>`:""}</strong></div>`}).join("");
+document.getElementById("skills").innerHTML=Object.entries(state.skills).map(([k,v])=>{const effective=effectiveSkill(k),bonus=effective-v;const equipmentLabel=k==="Combat"?`Weapon: ${state.equipped?.Weapon||"Unarmed"}`:(state.equipped?.[k]||"No tool");return `<div class="skill"><span>${k}<small class="muted"> · ${escapeHtml(equipmentLabel)}</small></span><strong>${effective}${bonus? ` <small class="gold">(+${bonus})</small>`:""}</strong></div>`}).join("");
 const inventoryEntries=Object.entries(state.items).filter(([name,qty])=>qty>0);
 function inventoryCategory(title,entries,kind){
  const rows=entries.map(([name,qty])=>{
