@@ -41,7 +41,7 @@ footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
 </style>
 </head>
 <body>
-<header><h1>THE FORGOTTEN FRONTIER</h1><p>A small beginning in a much larger world · Version 0.11</p></header>
+<header><h1>THE FORGOTTEN FRONTIER</h1><p>A small beginning in a much larger world · Version 0.12</p></header>
 <main>
 <section class="panel wide" id="creation">
 <h2>Begin Your Journey</h2>
@@ -65,7 +65,7 @@ footer{color:var(--muted);font-size:.78rem;text-align:center;padding:8px 0 20px}
 </section>
 <section class="panel hidden" id="journal"><h2>Current Message</h2><div class="log" id="log"></div></section>
 </main>
-<footer>Version 0.11 · Your progress is stored on this device when supported.</footer>
+<footer>Version 0.12 · Your progress is stored on this device when supported.</footer>
 <script>
 const KEY="forgottenFrontierSave_v01";
 const defaults={name:"",heritage:"Human",background:"laborer",place:"Ashford Village",day:1,period:0,health:100,maxHealth:100,coins:10,skills:{Mining:8,Woodcraft:10,Crafting:8,Foraging:10,Combat:8,Awareness:10},items:{"Rations":3,"Worn pickaxe":1,"Simple hatchet":1,"Rough clothing":1},equipped:{Mining:"Worn pickaxe",Woodcraft:"Simple hatchet"},log:[]};
@@ -136,6 +136,16 @@ function retreatCombat(){
  if(!state.combat)return;
  state.combat=null;advance(1);state.place="Ashford Village";
  note("You break away and retreat to Ashford. The wolf remains somewhere along the northern road.");render();save();
+}
+function consumeBerry(){
+ if((state.items["Wild berries"]||0)<1)return;
+ state.items["Wild berries"]--;
+ if(state.items["Wild berries"]<=0)delete state.items["Wild berries"];
+ const before=state.health;
+ state.health=Math.min(state.maxHealth,state.health+3);
+ const restored=state.health-before;
+ note(restored>0?`You eat a handful of wild berries and recover ${restored} health.`:"You eat a wild berry, but you are already at full health.");
+ render();save();
 }
 function unequipItem(item,slot){
  if(slot==="tool"){const gear=equipment[item];if(!gear||state.equipped?.[gear.skill]!==item)return;state.equipped[gear.skill]=null;}
@@ -223,6 +233,7 @@ function inventoryCategory(title,entries,kind){
   if(kind==="tool")action=isEquipped?`<button class="secondary" data-unequip-tool="${escapeHtml(name)}">Unequip</button>`:`<button class="secondary" data-equip-tool="${escapeHtml(name)}">Equip</button>`;
   if(kind==="weapon")action=isEquipped?`<button class="secondary" data-unequip-weapon="${escapeHtml(name)}">Unequip</button>`:`<button class="secondary" data-equip-weapon="${escapeHtml(name)}">Equip</button>`;
   if(kind==="armor")action=isEquipped?`<button class="secondary" data-unequip-armor="${escapeHtml(name)}">Unequip</button>`:`<button class="secondary" data-equip-armor="${escapeHtml(name)}">Equip</button>`;
+  if(name==="Wild berries")action+=`<button class="secondary" data-eat-berries>Eat one</button>`;
   return `<div class="inventory-item"><span class="inventory-name">${escapeHtml(name)}${qty>1?` × ${qty}`:""}</span><span class="inventory-actions">${isEquipped?`<span class="equipped-label">Equipped</span>`:""}${action}</span></div>`;
  }).join("");
  return `<div class="inventory-category"><h3>${title}</h3>${rows||`<div class="empty-category">None</div>`}</div>`;
@@ -238,6 +249,7 @@ document.querySelectorAll("[data-equip-armor]").forEach(b=>b.onclick=()=>equipIt
 document.querySelectorAll("[data-unequip-tool]").forEach(b=>b.onclick=()=>unequipItem(b.dataset.unequipTool,"tool"));
 document.querySelectorAll("[data-unequip-weapon]").forEach(b=>b.onclick=()=>unequipItem(b.dataset.unequipWeapon,"weapon"));
 document.querySelectorAll("[data-unequip-armor]").forEach(b=>b.onclick=()=>unequipItem(b.dataset.unequipArmor,"armor"));
+document.querySelectorAll("[data-eat-berries]").forEach(b=>b.onclick=consumeBerry);
 const actions=[];
 const add=(label,fn)=>actions.push([label,fn]);
 if(state.combat){
